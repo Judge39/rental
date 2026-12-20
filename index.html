@@ -274,6 +274,95 @@ const DETAILS=[
  ["agent","Agent","text"],["agentPhone","Agent phone or email","text"],
  ["inspect","Inspection","datetime-local",2],
 ];
+/* ---------- auto-fill from a listing ----------
+   A web page on GitHub Pages can't read Domain or realestate.com.au directly (the sites block it),
+   so this reads what it can from the link itself, plus any listing text you paste in.
+   It only fills fields that are empty and checklist items you haven't answered. */
+const STREET_T="street st road rd avenue ave av lane ln place pl crescent cres cr drive dr parade pde close cl court ct way terrace tce boulevard bvd blvd circuit cct grove gr highway hwy parkway esplanade esp square sq walk rise row loop mews glade vista".split(" ");
+const STATES=["nsw","vic","qld","wa","sa","tas","act","nt"];
+const titleCase=a=>a.map(w=>w.length<=2&&/^\d/.test(w)?w:w.charAt(0).toUpperCase()+w.slice(1)).join(" ");
+function parseListingUrl(u){
+  let url;try{url=new URL(u)}catch(e){return{}}
+  const host=url.hostname.replace(/^www\./,""), path=decodeURIComponent(url.pathname).replace(/^\/+|\/+$/g,"");
+  const out={};
+  if(/domain\.com\.au$/.test(host)){
+    const t=path.split("/").pop().toLowerCase().split("-").filter(Boolean);
+    const si=t.findIndex(x=>STATES.includes(x));if(si<1)return out;
+    const before=t.slice(0,si);let k=-1;before.forEach((w,i)=>{if(STREET_T.includes(w)&&i<before.length-1)k=i});
+    if(k>=0){out.address=titleCase(before.slice(0,k+1));out.suburb=titleCase(before.slice(k+1))}
+    else out.suburb=titleCase(before.slice(-1));
+    if(/^\d{4}$/.test(t[si+1]||""))out.postcode=t[si+1];
+  }else if(/realestate\.com\.au$/.test(host)){
+    const m=path.match(/property-([a-z+]+)-([a-z]{2,3})-([a-z+-]+?)-\d+$/i);
+    if(m){out.type=titleCase([m[1].replace(/\+/g," ")]);out.suburb=titleCase(m[3].replace(/\+/g," ").split(/[-\s]/))}
+  }
+  if(out.type){const map={House:"House",Townhouse:"Townhouse",Unit:"Unit",Apartment:"Unit",Duplex:"Duplex",Semi:"Semi","Semi Detached":"Semi",Villa:"Townhouse"};out.type=map[out.type]||""}
+  return out;
+}
+const MONTHS={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,sept:9,oct:10,nov:11,dec:12};
+function toISO(s){
+  if(!s)return"";s=s.trim().toLowerCase();
+  if(/^(now|immediately|today)/.test(s)){const d=new Date();return d.toISOString().slice(0,10)}
+  let m=s.match(/(\d{1,2})(?:st|nd|rd|th)?\s+([a-z]{3,9})\.?,?\s+(\d{4})/);
+  if(m&&MONTHS[m[2].slice(0,3)])return m[3]+"-"+String(MONTHS[m[2].slice(0,3)]).padStart(2,"0")+"-"+m[1].padStart(2,"0");
+  m=s.match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
+  if(m){const y=m[3].length===2?"20"+m[3]:m[3];return y+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0")}
+  return"";
+}
+const num=s=>s?+String(s).replace(/,/g,""):0;
+function parseListingText(txt){
+  const T=txt.replace(/\u00a0/g," "), L=T.toLowerCase(), d={}, a={};
+  let m;
+  m=T.match(/\$\s?([\d,]{3,5})(?:\.\d{2})?\s*(?:per\s*week|p\/?w\b|\/\s?w(?:ee)?k|pw\b|weekly|a\s*week)/i)||T.match(/(?:rent|price)[^$\n]{0,20}\$\s?([\d,]{3,5})/i);
+  if(m&&num(m[1])>=150&&num(m[1])<=5000)d.rent=num(m[1]);
+  m=T.match(/bond[^$\d\n]{0,25}\$?\s?([\d,]{3,6})/i);if(m&&num(m[1])>=300)d.bond=num(m[1]);
+  m=T.match(/(\d{1,2})\s*(?:bed(?:room)?s?)\b/i);if(m)d.beds=+m[1];
+  m=T.match(/(\d{1,2})\s*(?:bath(?:room)?s?)\b/i);if(m)d.baths=+m[1];
+  m=T.match(/(\d{1,2})\s*(?:parking|car\s*spaces?|cars?\b|garages?)/i);if(m)d.cars=+m[1];
+  m=T.match(/([\d,]{2,6}(?:\.\d+)?)\s*(?:m²|m2|sqm|sq\.?\s?m|square\s*met)/i);if(m)d.land=Math.round(num(m[1]));
+  m=T.match(/available\s*(?:from|date|on)?\s*:?\s*((?:now|immediately|today)|(?:[a-z]+day,?\s*)?\d{1,2}(?:st|nd|rd|th)?\s+[a-z]{3,9}\.?,?\s+\d{4}|\d{1,2}\/\d{1,2}\/\d{2,4})/i);if(m)d.avail=toISO(m[1].replace(/^[a-z]+day,?\s*/i,""));
+  m=T.match(/(\d{1,2})\s*(?:month|mth)s?\s*lease/i)||T.match(/lease\s*(?:term|length)?\s*:?\s*(\d{1,2})\s*(?:month|mth)s?/i);if(m)d.lease=m[1]+" months";
+  else if(/\b(?:12|twelve)[- ]month/i.test(T))d.lease="12 months";
+  m=T.match(/\b(04\d{2}[\s-]?\d{3}[\s-]?\d{3})\b/);if(m)d.agentPhone=m[1];
+  m=T.match(/\b(house|townhouse|town house|apartment|unit|duplex|semi[- ]detached|villa|granny flat)\b/i);
+  if(m){const k=m[1].toLowerCase().replace(/[- ]/g,"");d.type={house:"House",townhouse:"Townhouse",apartment:"Unit",unit:"Unit",duplex:"Duplex",semidetached:"Semi",villa:"Townhouse",grannyflat:"Granny flat"}[k]||""}
+  const has=re=>re.test(L);
+  if(has(/ducted\s*(?:air|a\/c|ac|reverse|cooling)/))a.ac="Ducted";else if(has(/split[- ]system|air[- ]?con|a\/c\b|reverse[- ]cycle/))a.ac="Split system(s)";
+  if(has(/built[- ]?in\s*(?:ward)?robes|\bbirs?\b|built[- ]ins/))a.bir=has(/(?:all|every)\s*(?:bed)?rooms?\s*(?:with|have|feature)?[^.]{0,20}built|built[- ]?in\s*(?:ward)?robes\s*(?:in|to)\s*(?:all|every)/)?"All bedrooms":"Some";
+  if(has(/dishwasher/))a.dishwasher="Yes";
+  if(has(/internal laundry|separate laundry|laundry room/))a.laundry="Yes";
+  if(has(/lock[- ]?up garage|double garage|single garage|\bgarage\b/))a.parking="Lock-up garage";else if(has(/carport/))a.parking="Carport";else if(has(/driveway/))a.parking="Driveway only";
+  if(has(/\bfttp\b|fibre to the premises|fiber to the premises/))a.nbn="FTTP";else if(has(/\bfttc\b|fibre to the curb|fibre to the kerb/))a.nbn="FTTC";else if(has(/\bhfc\b/))a.nbn="HFC";else if(has(/\bfttn\b/))a.nbn="FTTN";
+  if(has(/induction/))a.cooktop="Induction";else if(has(/gas (?:cook|stove|hob)/))a.cooktop="Gas";
+  if(has(/bath\s*tub|bathtub|separate bath|built[- ]in bath/))a.bath="Yes";
+  if(has(/alarm system|security alarm|back[- ]to[- ]base|burglar alarm/))a.alarm="Yes";
+  if(has(/solar/))a.solar="Yes";
+  if(has(/fully fenced|securely fenced|fully enclosed|secure (?:back)?yard/))a.enclosed="Yes";
+  if(has(/back\s*yard|rear yard|large yard|level yard|grassed yard|\byard\b/))a.yard="Yes";
+  if(has(/storage|store ?room|\bshed\b|linen (?:press|cupboard)/))a.storage="Yes";
+  if(has(/heating|reverse[- ]cycle|fireplace/))a.heat="Yes";
+  if(has(/security screens?|security doors?|grilles/))a.screens="Yes";
+  if(has(/deadlock/))a.locks="Yes";
+  if(has(/single[- ]level|single[- ]storey|one level/))a.stairs="Yes";else if(has(/two[- ]storey|double[- ]storey|split[- ]level|upstairs/))a.stairs="No";
+  if(has(/unfurnished/))a.furnished="Yes";else if(has(/\bfully furnished|\bfurnished\b/))a.furnished="No";
+  if(has(/\bdeck\b|alfresco|pergola|covered (?:patio|entertaining|outdoor)|verandah|veranda/))a.deck="Yes";
+  if(has(/second toilet|2 toilets|two toilets|outdoor toilet|powder room|extra toilet|third toilet|2nd toilet/))a.toilet2="Yes";
+  if(has(/timber floor|hardwood floor|floorboards|polished boards|tiled? floor|hybrid floor|vinyl plank|laminate/))a.floors="Yes";
+  if(has(/\bstudy\b|home office|study nook|office nook/))a.office=has(/study nook|office nook/)?"Nook or shared":"Separate room";
+  if(has(/walk to (?:the )?(?:station|train|bus)|close to (?:public )?transport|bus stop|train station|metro/))a.transport="Yes";
+  if(has(/no pets|pets not (?:allowed|permitted)/))a.pets="No";
+  else if(has(/pets? (?:allowed|welcome|considered|friendly|on application|negotiable)|pet[- ]friendly/))a.pets="Unsure";
+  return{d,a,petsText:(T.match(/[^.\n]*\bpet[^.\n]*/i)||[""])[0].trim().slice(0,120)};
+}
+function applyFill(p,res){
+  let nd=0,na=0;
+  Object.entries(res.d||{}).forEach(([k,v])=>{if(v!==""&&v!=null&&(p[k]==null||p[k]==="")){p[k]=String(v);nd++}});
+  Object.entries(res.a||{}).forEach(([k,v])=>{const cur=p.ans[k];if(cur&&cur.v)return;
+    p.ans[k]={v,n:(cur&&cur.n)||(k==="pets"&&res.petsText?"Listing says: "+res.petsText:"From listing, check at inspection")};na++});
+  if(nd||na){p._m=now();save()}
+  return[nd,na];
+}
+
 let openNotes={};
 function viewProp(id){
   const p=S.props[id];if(!p||p.deleted){location.hash="#/";return}
@@ -305,6 +394,10 @@ function viewProp(id){
    <div class="row"><div><div class="eyebrow">Score</div><div class="score" style="text-align:left;color:${col(s.pct)}">${s.pct==null?"–":s.pct+"%"}</div></div>
      <div style="text-align:right" class="small muted">${s.unknown} not checked<br>${s.fails.length?`<span style="color:var(--red)">${s.fails.length} must-have missing</span>`:""}</div></div>
    ${safeUrl(p.url)?`<a class="btn sm mt3" style="display:inline-block;text-decoration:none" href="${esc(safeUrl(p.url))}" target="_blank" rel="noopener">Open listing ↗</a>`:""}
+   <div class="group noprint"><h2>Fill from listing</h2><div class="card pad">
+     <div class="muted small">Putting the listing link in Details fills the address and suburb. For the rest, open the listing, select all the text on the page (Ctrl+A), copy it and paste it here.</div>
+     <textarea class="field mt2" id="filltxt" placeholder="Paste the listing text here" style="min-height:70px"></textarea>
+     <button class="btn primary mt2" id="fillbtn">Fill in what it can find</button></div></div>
    <div class="group"><h2>Details</h2><div class="card pad"><div class="grid2">${DETAILS.map(field).join("")}</div>
      <div id="derived">${derived()}</div>
      <label class="f mt3"><span>Notes</span><textarea class="field" data-k="notes" placeholder="Impressions, questions for the agent, things to check">${esc(p.notes||"")}</textarea></label></div></div>
@@ -314,6 +407,14 @@ function viewProp(id){
     el.addEventListener(el.tagName==="SELECT"?"change":"input",()=>{p[el.dataset.k]=el.value;p._m=now();save();
       const d=document.getElementById("derived");if(d)d.innerHTML=derived();
       if(el.tagName==="SELECT")render(true)})});
+  const urlEl=app.querySelector('[data-k="url"]');
+  urlEl.addEventListener("change",()=>{const r=parseListingUrl(urlEl.value);const [nd]=applyFill(p,{d:r,a:{}});if(nd){render(true);toast("Filled "+nd+" field"+(nd>1?"s":"")+" from the link")}});
+  document.getElementById("fillbtn").onclick=()=>{const t=document.getElementById("filltxt").value;
+    const urlM=t.match(/https?:\/\/[^\s"'<>]+(?:domain|realestate)\.com\.au[^\s"'<>]*/i);
+    if(urlM&&!p.url){p.url=urlM[0]}
+    const r=parseListingText(t), fromUrl=parseListingUrl(p.url||"");
+    const [nd,na]=applyFill(p,{d:Object.assign({},fromUrl,r.d,fromUrl.address?{address:fromUrl.address}:{}),a:r.a,petsText:r.petsText});
+    render(true);toast(nd||na?`Filled ${nd} detail${nd===1?"":"s"} and ${na} checklist item${na===1?"":"s"}. Marked "from listing" so you can check them.`:"Didn't find anything new to fill.")};
   app.querySelectorAll("[data-it]").forEach(b=>b.onclick=()=>{const k=b.dataset.it,v=b.dataset.v;const a=p.ans[k]||{};
     if(a.v===v)delete a.v;else a.v=v;
     if(a.v||a.n)p.ans[k]=a;else delete p.ans[k];p._m=now();save();render(true)});
