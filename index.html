@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12151C">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Homes</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#12151C; --surface:#1B202B; --surfaceHi:#232936; --line:#2C3340;
+  --text:#E8EAF0; --muted:#79839A;
+  --accent:#3FB6C4; --purple:#A17BFF; --green:#3FBF7F; --amber:#F5A524; --red:#E5484B;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:15px}
+body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#app{max-width:720px;margin:0 auto;padding:16px 14px 60px}
+#app.wide{max-width:none}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+input,select,textarea{font:inherit;color:var(--text)}
+a{color:var(--accent)}
+.eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:6px}
+.pad{padding:14px 16px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mt2{margin-top:8px}.mt3{margin-top:12px}.mt4{margin-top:16px}.mt6{margin-top:24px}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+h1{font-size:20px;margin:0;font-weight:650;letter-spacing:.01em}
+h2{font-size:13px;margin:0;font-family:var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.nav{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#161A23}
+.nav a{padding:8px 12px;font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-decoration:none;border-left:1px solid var(--line)}
+.nav a:first-child{border-left:none}
+.nav a.on{color:var(--text);background:#14272B;box-shadow:inset 0 -2px 0 var(--accent)}
+.btn{border:1px solid var(--line);border-radius:5px;font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--text);padding:10px 14px;background:var(--surfaceHi)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#0E1A1C;font-weight:650}
+.btn.danger{color:var(--red);border-color:#5a2a2c;background:transparent}
+.btn.sm{padding:7px 10px;font-size:10px}
+.field{width:100%;height:42px;background:var(--surfaceHi);border:1px solid var(--line);border-radius:5px;padding:0 10px;outline:none}
+textarea.field{height:auto;min-height:80px;padding:10px;resize:vertical}
+.field:focus{border-color:var(--accent)}
+label.f{display:block}
+label.f>span{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media (max-width:480px){.grid3{grid-template-columns:1fr 1fr}}
+/* property cards */
+.pcard{display:block;text-decoration:none;color:inherit;padding:14px 16px;margin-bottom:10px}
+.pcard .addr{font-weight:600;font-size:16px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{font-family:var(--mono);font-size:11px;padding:3px 7px;border-radius:4px;background:var(--surfaceHi);border:1px solid var(--line);color:var(--muted)}
+.chip.good{color:var(--green);border-color:#24533b}
+.chip.bad{color:var(--red);border-color:#5a2a2c}
+.chip.warn{color:var(--amber);border-color:#5a4520}
+.score{font-family:var(--mono);font-size:22px;font-weight:600;min-width:56px;text-align:right}
+.bar{height:4px;background:var(--surfaceHi);border-radius:2px;overflow:hidden;margin-top:10px}
+.bar>div{height:100%}
+/* checklist */
+.group{margin-top:18px}
+.group>h2{margin-bottom:8px;display:flex;justify-content:space-between}
+.item{padding:10px 14px;border-top:1px solid var(--line)}
+.item:first-child{border-top:none}
+.item .lbl{font-size:15px}
+.item .hint{font-size:12px;color:var(--muted);margin-top:2px}
+.item .w{font-family:var(--mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;padding:2px 5px;border-radius:3px;margin-left:6px;vertical-align:2px}
+.w3{color:var(--red);border:1px solid #5a2a2c}.w2{color:var(--amber);border:1px solid #5a4520}.w1{color:var(--muted);border:1px solid var(--line)}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.seg button{border:1px solid var(--line);background:var(--surfaceHi);border-radius:5px;padding:7px 11px;font-size:13px;color:var(--muted)}
+.seg button.on{color:#0E1A1C;font-weight:600}
+.seg button.on.s1{background:var(--green);border-color:var(--green)}
+.seg button.on.s0{background:var(--red);border-color:var(--red);color:#fff}
+.seg button.on.sm{background:var(--amber);border-color:var(--amber)}
+.seg button.on.su{background:var(--muted);border-color:var(--muted)}
+.note-in{margin-top:8px;height:34px;font-size:13px}
+.addnote{font-size:12px;color:var(--muted);text-decoration:underline;margin-left:8px}
+/* compare */
+.cmpwrap{overflow:auto;border:1px solid var(--line);border-radius:6px;max-height:calc(100vh - 140px)}
+table.cmp{border-collapse:separate;border-spacing:0;font-size:13px;min-width:100%}
+table.cmp th,table.cmp td{padding:8px 10px;border-bottom:1px solid var(--line);border-left:1px solid var(--line);vertical-align:top;background:var(--surface);min-width:150px}
+table.cmp th:first-child,table.cmp td:first-child{position:sticky;left:0;z-index:1;background:#171B25;min-width:150px;max-width:180px;border-left:none;color:var(--muted)}
+table.cmp thead th{position:sticky;top:0;z-index:2;background:#171B25;text-align:left}
+table.cmp thead th:first-child{z-index:3}
+table.cmp tr.gh td{background:#14181F;font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.v1{color:var(--green)}.v0{color:var(--red)}.vm{color:var(--amber)}.vu{color:#4b5468}
+.best{box-shadow:inset 0 0 0 1px var(--green)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--surfaceHi);border:1px solid var(--line);padding:10px 14px;border-radius:6px;font-size:13px;z-index:9}
+.empty{text-align:center;padding:40px 20px;color:var(--muted)}
+select.field{appearance:none;-webkit-appearance:none}
+.wsel{height:32px;width:auto;font-size:12px;padding:0 8px}
+@media print{.nav,.btn,.noprint{display:none!important}body{background:#fff;color:#000}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* Homes: rental property checklist and comparison.
+   All data stays on this device (localStorage) unless you turn on encrypted sync to a
+   private GitHub repo of your own. No data, keys or tokens live in this file. */
+const KEY="homes-data-v1", SYNC_KEY="homes-sync-v1", SYNC_PATH="homes.sync.json", KDF_ITER=600000;
+
+/* ---------- checklist definition ----------
+   t: "yn" = Yes / No / Unsure.  t: "ch" = choice, each option [label, score 0..1].
+   w: default importance 3 must-have, 2 important, 1 nice to have, 0 ignore. */
+const YN=[["Yes",1],["No",0],["Unsure",null]];
+const GROUPS=[
+ ["out","Outdoor and pets",[
+  {id:"pets",l:"Pets allowed (both dogs)",w:3,hint:"Get it in writing on the application or lease."},
+  {id:"yard",l:"Backyard",w:3},
+  {id:"enclosed",l:"Fully enclosed yard",w:3,hint:"Fence all round, gates that latch, no gaps under."},
+  {id:"fenceh",l:"Fence high enough for the dogs",w:2},
+  {id:"yardsize",l:"Yard size",t:"ch",w:2,opts:[["Large",1],["Medium",.6],["Small",.25],["None",0]]},
+  {id:"grass",l:"Grass or soft area (not all concrete)",w:1},
+  {id:"shade",l:"Shade in the yard",w:1},
+  {id:"deck",l:"Covered outdoor area or deck",w:1},
+  {id:"kidsplay",l:"Safe space for kids to play outside",w:2},
+ ]],
+ ["in","Inside",[
+  {id:"ac",l:"Air conditioning",t:"ch",w:2,opts:[["Ducted",1],["Split system(s)",.8],["One room only",.4],["None",0]]},
+  {id:"heat",l:"Heating",w:1},
+  {id:"bir",l:"Built-in wardrobes",t:"ch",w:2,opts:[["All bedrooms",1],["Some",.5],["None",0]]},
+  {id:"office",l:"Room for a home office",t:"ch",w:3,opts:[["Separate room",1],["Nook or shared",.4],["No",0]]},
+  {id:"kidsrooms",l:"Bedroom set up for the kids",w:3},
+  {id:"bath",l:"Bathtub (handy for a toddler)",w:1},
+  {id:"toilet2",l:"Second toilet",w:1},
+  {id:"laundry",l:"Internal laundry",w:1},
+  {id:"dishwasher",l:"Dishwasher",w:1},
+  {id:"cooktop",l:"Cooktop",t:"ch",w:1,opts:[["Gas",1],["Induction",1],["Electric",.5]]},
+  {id:"storage",l:"Good storage (linen, shed, storeroom)",w:1},
+  {id:"floors",l:"Hard floors (easier with dogs)",w:1},
+  {id:"light",l:"Good natural light",w:1},
+  {id:"stairs",l:"Single level (no stairs for a toddler)",w:1},
+  {id:"furnished",l:"Unfurnished",w:1},
+ ]],
+ ["aq","Aquarium",[
+  {id:"aqfloor",l:"Floor can take the tank weight",t:"ch",w:2,opts:[["Concrete slab",1],["Timber, solid",.5],["Timber, springy",0],["Unsure",null]],hint:"A filled tank is roughly 1 kg per litre plus stand and rock."},
+  {id:"aqspot",l:"Good spot (level, no direct sun, near power)",w:2},
+  {id:"aqok",l:"Landlord or agent OK with a large tank",w:2},
+ ]],
+ ["tech","Internet and power",[
+  {id:"nbn",l:"NBN type",t:"ch",w:2,opts:[["FTTP",1],["FTTC",.7],["HFC",.7],["FTTN",.3],["Fixed wireless",.2],["Unsure",null]],hint:"Check the address on the NBN Co site."},
+  {id:"mobile",l:"Good mobile reception inside",w:1},
+  {id:"power",l:"Enough power points (office, tank, TV)",w:1},
+  {id:"solar",l:"Solar panels",w:1},
+ ]],
+ ["park","Parking",[
+  {id:"parking",l:"Parking",t:"ch",w:2,opts:[["Lock-up garage",1],["Carport",.7],["Driveway only",.45],["Street only",0]]},
+  {id:"spaces",l:"Room for two cars off street",w:1},
+  {id:"ev",l:"Could charge an EV",w:1},
+ ]],
+ ["loc","Location",[
+  {id:"transport",l:"Easy public transport",w:2,hint:"Walk to station or frequent bus."},
+  {id:"kidsnear",l:"Easy for the kids (school, daycare, handovers)",w:3},
+  {id:"work",l:"Reasonable commute",w:1},
+  {id:"shops",l:"Shops and supermarket nearby",w:1},
+  {id:"park",l:"Park or dog off-leash area nearby",w:1},
+  {id:"quiet",l:"Quiet street (not a main road)",w:2},
+  {id:"flight",l:"Not under a heavy flight path",w:1},
+  {id:"flood",l:"Not flood prone",w:2},
+  {id:"vibe",l:"Felt safe walking around the area",w:2},
+ ]],
+ ["sec","Security",[
+  {id:"locks",l:"Deadlocks on doors",w:2},
+  {id:"screens",l:"Security screens or grilles",w:1},
+  {id:"winlocks",l:"Window locks",w:1},
+  {id:"alarm",l:"Alarm system",w:1},
+  {id:"lights",l:"Outside lighting",w:1},
+  {id:"smoke",l:"Working smoke alarms",w:2},
+ ]],
+ ["cond","Condition",[
+  {id:"mould",l:"No mould or damp smell",w:3,hint:"Look in wardrobes, bathroom ceiling, under sinks."},
+  {id:"pests",l:"No signs of pests",w:2},
+  {id:"water",l:"Good water pressure and hot water",w:1},
+  {id:"clean",l:"Clean and well kept",w:1},
+  {id:"repairs",l:"No obvious repairs needed",w:1},
+ ]],
+ ["lease","Lease and money",[
+  {id:"leaseok",l:"Lease length suits me",w:2},
+  {id:"availok",l:"Available when I need it",w:2},
+  {id:"budget",l:"Within budget",w:3},
+  {id:"agent",l:"Agent was responsive",w:1},
+ ]],
+];
+const STATUSES=["Watching","Inspecting","Inspected","Applied","Approved","Rejected","Not for me"];
+const WLBL=["Ignore","Nice","Important","Must"];
+
+/* ---------- state ---------- */
+const now=()=>Date.now();
+const uid=()=>Math.random().toString(36).slice(2,8)+now().toString(36).slice(-4);
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&s.props)return s}catch(e){}return{v:1,props:{},cfg:{_m:0,w:{},custom:[],budget:0},lastSave:0}}
+let S=load();
+S.cfg=S.cfg||{_m:0,w:{},custom:[],budget:0};S.cfg.w=S.cfg.w||{};S.cfg.custom=S.cfg.custom||[];
+function save(){S.lastSave=now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast("Couldn't save on this device.")}syncSoon()}
+
+function allGroups(){
+  const custom=S.cfg.custom.filter(c=>!c.deleted);
+  return GROUPS.map(([gid,gl,items])=>[gid,gl,items.concat(custom.filter(c=>c.g===gid))]);
+}
+const items=()=>allGroups().flatMap(g=>g[2]);
+const weight=it=>S.cfg.w[it.id]!=null?S.cfg.w[it.id]:(it.w!=null?it.w:1);
+const opts=it=>it.t==="ch"?it.opts:YN;
+function optScore(it,v){const o=opts(it).find(o=>o[0]===v);return o?o[1]:null}
+
+const props=()=>Object.values(S.props).filter(p=>!p.deleted);
+function score(p){
+  let pts=0,max=0,unknown=0,fails=[];
+  items().forEach(it=>{const w=weight(it);if(!w)return;const a=(p.ans||{})[it.id];const s=a?optScore(it,a.v):null;
+    if(s==null){unknown++;return}
+    pts+=w*s;max+=w;if(w===3&&s===0)fails.push(it.l)});
+  const total=items().filter(it=>weight(it)>0).length;
+  return{pct:max?Math.round(pts/max*100):null,unknown,fails,answered:max,early:total-unknown<total/3};
+}
+const money=n=>n?"$"+Math.round(n).toLocaleString("en-AU"):"";
+const col=pct=>pct==null?"var(--muted)":pct>=75?"var(--green)":pct>=50?"var(--amber)":"var(--red)";
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safeUrl=u=>/^https?:\/\//i.test(u||"")?u:"";
+function daysListed(p){if(!p.listed)return null;const d=Math.floor((now()-new Date(p.listed+"T00:00:00"))/864e5);return d>=0?d:null}
+function toast(m){const t=document.createElement("div");t.className="toast";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
+
+/* ---------- views ---------- */
+const app=document.getElementById("app");
+function nav(on){return `<nav class="nav">${[["list","#/","Homes"],["cmp","#/compare","Compare"],["set","#/settings","Settings"]].map(([k,h,l])=>`<a href="${h}" class="${k===on?"on":""}">${l}</a>`).join("")}</nav>`}
+
+let sortBy=localStorage.getItem("homes-sort")||"score";
+function viewList(){
+  const ps=props().map(p=>({p,s:score(p)}));
+  const sorters={score:(a,b)=>(b.s.pct??-1)-(a.s.pct??-1),rent:(a,b)=>(+a.p.rent||1e9)-(+b.p.rent||1e9),added:(a,b)=>(b.p.created||0)-(a.p.created||0),
+    status:(a,b)=>STATUSES.indexOf(a.p.status||"Watching")-STATUSES.indexOf(b.p.status||"Watching")};
+  ps.sort(sorters[sortBy]||sorters.score);
+  const live=ps.filter(x=>!["Rejected","Not for me"].includes(x.p.status)), out=ps.filter(x=>["Rejected","Not for me"].includes(x.p.status));
+  const card=({p,s})=>{
+    const chips=[];
+    if(p.beds)chips.push(`<span class="chip">${esc(p.beds)} bed</span>`);
+    if(p.baths)chips.push(`<span class="chip">${esc(p.baths)} bath</span>`);
+    if(p.cars)chips.push(`<span class="chip">${esc(p.cars)} car</span>`);
+    if(p.rent)chips.push(`<span class="chip ${S.cfg.budget&&+p.rent>S.cfg.budget?"warn":""}">${money(p.rent)}/wk</span>`);
+    chips.push(`<span class="chip">${esc(p.status||"Watching")}</span>`);
+    const dl=daysListed(p);if(dl!=null)chips.push(`<span class="chip ${dl>45?"good":""}">${dl} days listed</span>`);
+    if(p.inspect)chips.push(`<span class="chip">Inspect ${esc(fmtDT(p.inspect))}</span>`);
+    s.fails.forEach(f=>chips.push(`<span class="chip bad">✕ ${esc(f)}</span>`));
+    return `<a class="card pcard" href="#/p/${p.id}"><div class="row"><div><div class="addr">${esc(p.address||"Untitled")}</div>
+      <div class="muted small">${esc([p.suburb,p.type].filter(Boolean).join(" · "))}</div></div>
+      <div style="text-align:right"><div class="score" style="color:${col(s.pct)};opacity:${s.early?.6:1}">${s.pct==null?"–":s.pct+"%"}</div>${s.early&&s.pct!=null?`<div class="eyebrow">early</div>`:""}</div></div>
+      <div class="chips">${chips.join("")}</div>
+      <div class="bar"><div style="width:${s.pct||0}%;background:${col(s.pct)}"></div></div>
+      ${s.unknown?`<div class="muted small mt2">${s.unknown} items not checked yet${s.early?", so the score is a rough guide":""}</div>`:""}</a>`;
+  };
+  app.className="";
+  app.innerHTML=`<header class="top"><h1>Homes</h1>${nav("list")}</header>
+   <div class="row mt2"><button class="btn primary" id="add">+ Add property</button>
+   <select class="field wsel" id="sort">${[["score","Sort: score"],["rent","Sort: rent"],["status","Sort: status"],["added","Sort: newest"]].map(([v,l])=>`<option value="${v}" ${v===sortBy?"selected":""}>${l}</option>`).join("")}</select></div>
+   <div class="mt4">${live.length?live.map(card).join(""):`<div class="empty">No properties yet. Add one with its address and listing link, then tick through the checklist at the inspection.</div>`}</div>
+   ${out.length?`<h2 class="mt6" style="margin-bottom:8px">Ruled out</h2>${out.map(card).join("")}`:""}
+   ${syncLine()}`;
+  document.getElementById("add").onclick=()=>{const id=uid();S.props[id]={id,created:now(),_m:now(),status:"Watching",ans:{}};save();location.hash="#/p/"+id};
+  document.getElementById("sort").onchange=e=>{sortBy=e.target.value;localStorage.setItem("homes-sort",sortBy);render()};
+}
+function fmtDT(v){try{const d=new Date(v);if(isNaN(d))return v;return d.toLocaleString("en-AU",{weekday:"short",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}catch(e){return v}}
+
+const DETAILS=[
+ ["address","Address","text",2],["url","Listing link","url",2],
+ ["suburb","Suburb","text"],["type","Type","sel",1,["","House","Semi","Townhouse","Duplex","Unit","Granny flat"]],
+ ["rent","Rent per week ($)","num"],["bond","Bond ($)","num"],
+ ["beds","Bedrooms","num"],["baths","Bathrooms","num"],
+ ["cars","Car spaces","num"],["land","Land size (m²)","num"],
+ ["avail","Available from","date"],["listed","Listed since","date"],
+ ["lease","Lease length","text"],["status","Status","sel",1,STATUSES],
+ ["agent","Agent","text"],["agentPhone","Agent phone or email","text"],
+ ["inspect","Inspection","datetime-local",2],
+];
+let openNotes={};
+function viewProp(id){
+  const p=S.props[id];if(!p||p.deleted){location.hash="#/";return}
+  p.ans=p.ans||{};
+  const s=score(p);
+  const field=([k,l,t,span,o])=>{const v=p[k]==null?"":p[k];
+    const inp=t==="sel"?`<select class="field" data-k="${k}">${o.map(x=>`<option ${x===v?"selected":""}>${esc(x)}</option>`).join("")}</select>`
+      :`<input class="field" data-k="${k}" type="${t==="num"?"number":t}" ${t==="num"?'inputmode="decimal"':""} value="${esc(v)}" ${k==="url"?'placeholder="https://www.domain.com.au/..."':""}>`;
+    return `<label class="f" style="${span===2?"grid-column:1/-1":""}"><span>${l}</span>${inp}</label>`};
+  const derived=()=>{const rent=+p.rent||0, bond=+p.bond||(rent*4), dl=daysListed(p);
+    return (rent?`<div class="muted small mt3 mono">${money(rent*52/12)}/month · ${money(rent*52)}/year · move-in about ${money(bond+rent*2)} (bond ${money(bond)}${p.bond?"":", est. 4 wks"} + 2 wks rent)</div>`:"")
+      +(S.cfg.budget&&rent>S.cfg.budget?`<div class="small mt2" style="color:var(--amber)">${money(rent-S.cfg.budget)}/wk over your budget</div>`:"")
+      +(dl!=null?`<div class="muted small mt2">Listed ${dl} days. ${dl>30?"Longer on the market can mean room to negotiate.":""}</div>`:"")};
+  const groupsHtml=allGroups().map(([gid,gl,its])=>{
+    const shown=its.filter(it=>weight(it)>0);if(!shown.length)return"";
+    const done=shown.filter(it=>p.ans[it.id]).length;
+    return `<div class="group"><h2><span>${esc(gl)}</span><span>${done}/${shown.length}</span></h2><div class="card">${shown.map(it=>{
+      const a=p.ans[it.id]||{}, w=weight(it);
+      const btns=opts(it).map(([lbl,sc])=>{const cls=sc==null?"su":sc>=.99?"s1":sc<=0?"s0":"sm";
+        return `<button data-it="${it.id}" data-v="${esc(lbl)}" class="${a.v===lbl?"on "+cls:""}">${esc(lbl)}</button>`}).join("");
+      const showNote=a.n||openNotes[id+it.id];
+      return `<div class="item"><div class="lbl">${esc(it.l)}${w>=2?`<span class="w w${w}">${WLBL[w]}</span>`:""}
+        ${showNote?"":`<button class="addnote" data-note="${it.id}">note</button>`}</div>
+        ${it.hint?`<div class="hint">${esc(it.hint)}</div>`:""}
+        <div class="seg">${btns}</div>
+        ${showNote?`<input class="field note-in" data-n="${it.id}" placeholder="Note" value="${esc(a.n||"")}">`:""}</div>`}).join("")}</div></div>`}).join("");
+  app.className="";
+  app.innerHTML=`<header class="top"><a href="#/" class="btn sm">← Back</a>${nav("")}</header>
+   <div class="row"><div><div class="eyebrow">Score</div><div class="score" style="text-align:left;color:${col(s.pct)}">${s.pct==null?"–":s.pct+"%"}</div></div>
+     <div style="text-align:right" class="small muted">${s.unknown} not checked<br>${s.fails.length?`<span style="color:var(--red)">${s.fails.length} must-have missing</span>`:""}</div></div>
+   ${safeUrl(p.url)?`<a class="btn sm mt3" style="display:inline-block;text-decoration:none" href="${esc(safeUrl(p.url))}" target="_blank" rel="noopener">Open listing ↗</a>`:""}
+   <div class="group"><h2>Details</h2><div class="card pad"><div class="grid2">${DETAILS.map(field).join("")}</div>
+     <div id="derived">${derived()}</div>
+     <label class="f mt3"><span>Notes</span><textarea class="field" data-k="notes" placeholder="Impressions, questions for the agent, things to check">${esc(p.notes||"")}</textarea></label></div></div>
+   ${groupsHtml}
+   <div class="row mt6"><button class="btn danger" id="del">Delete property</button><a class="btn" href="#/compare">Compare all</a></div>`;
+  app.querySelectorAll("[data-k]").forEach(el=>{
+    el.addEventListener(el.tagName==="SELECT"?"change":"input",()=>{p[el.dataset.k]=el.value;p._m=now();save();
+      const d=document.getElementById("derived");if(d)d.innerHTML=derived();
+      if(el.tagName==="SELECT")render(true)})});
+  app.querySelectorAll("[data-it]").forEach(b=>b.onclick=()=>{const k=b.dataset.it,v=b.dataset.v;const a=p.ans[k]||{};
+    if(a.v===v)delete a.v;else a.v=v;
+    if(a.v||a.n)p.ans[k]=a;else delete p.ans[k];p._m=now();save();render(true)});
+  app.querySelectorAll("[data-note]").forEach(b=>b.onclick=()=>{openNotes[id+b.dataset.note]=1;render(true);const i=app.querySelector(`[data-n="${b.dataset.note}"]`);i&&i.focus()});
+  app.querySelectorAll("[data-n]").forEach(el=>el.addEventListener("input",()=>{const k=el.dataset.n;const a=p.ans[k]||{};a.n=el.value;
+    if(a.v||a.n)p.ans[k]=a;else delete p.ans[k];p._m=now();save()}));
+  document.getElementById("del").onclick=()=>{if(confirm("Delete "+(p.address||"this property")+"?")){S.props[id]={id,deleted:true,_m:now()};save();location.hash="#/"}};
+}
+
+function viewCompare(){
+  const ps=props().filter(p=>!["Rejected","Not for me"].includes(p.status)).map(p=>({p,s:score(p)})).sort((a,b)=>(b.s.pct??-1)-(a.s.pct??-1));
+  app.className=ps.length>2?"wide":"";
+  if(!ps.length){app.innerHTML=`<header class="top"><h1>Compare</h1>${nav("cmp")}</header><div class="empty">Add a couple of properties first.</div>`;return}
+  const best=(vals,low)=>{const n=vals.map(v=>v===""||v==null?null:+v);const f=n.filter(v=>v!=null&&!isNaN(v));if(f.length<2)return -1;const t=low?Math.min(...f):Math.max(...f);return n.map(v=>v===t)};
+  const numRow=(lbl,k,low,fmt)=>{const b=best(ps.map(x=>x.p[k]),low);return `<tr><td>${lbl}</td>${ps.map((x,i)=>`<td class="mono ${b!==-1&&b[i]?"best":""}">${x.p[k]?(fmt?fmt(x.p[k]):esc(x.p[k])):"<span class='vu'>–</span>"}</td>`).join("")}</tr>`};
+  const txtRow=(lbl,f)=>`<tr><td>${lbl}</td>${ps.map(x=>`<td>${f(x.p)||"<span class='vu'>–</span>"}</td>`).join("")}</tr>`;
+  let rows=`<tr class="gh"><td colspan="${ps.length+1}">Details</td></tr>`
+   +numRow("Rent / week","rent",true,v=>money(v))+numRow("Bond","bond",true,v=>money(v))
+   +numRow("Bedrooms","beds")+numRow("Bathrooms","baths")+numRow("Car spaces","cars")+numRow("Land m²","land")
+   +txtRow("Type",p=>esc(p.type))+txtRow("Available",p=>esc(p.avail))+txtRow("Days listed",p=>{const d=daysListed(p);return d==null?"":d})
+   +txtRow("Lease",p=>esc(p.lease))+txtRow("Status",p=>esc(p.status))+txtRow("Inspection",p=>p.inspect?esc(fmtDT(p.inspect)):"")
+   +txtRow("Agent",p=>esc([p.agent,p.agentPhone].filter(Boolean).join(", ")));
+  allGroups().forEach(([gid,gl,its])=>{const shown=its.filter(it=>weight(it)>0);if(!shown.length)return;
+    rows+=`<tr class="gh"><td colspan="${ps.length+1}">${esc(gl)}</td></tr>`;
+    shown.forEach(it=>{rows+=`<tr><td>${esc(it.l)}${weight(it)===3?" <span class='w w3' style='font-size:8px'>Must</span>":""}</td>${ps.map(x=>{const a=(x.p.ans||{})[it.id];
+      if(!a||!a.v)return `<td class="vu">–</td>`;const sc=optScore(it,a.v);const c=sc==null?"vu":sc>=.99?"v1":sc<=0?"v0":"vm";
+      return `<td><span class="${c}">${esc(a.v)}</span>${a.n?`<div class="muted" style="font-size:11px;margin-top:2px">${esc(a.n)}</div>`:""}</td>`}).join("")}</tr>`})});
+  rows+=`<tr class="gh"><td colspan="${ps.length+1}">Notes</td></tr>`+txtRow("Notes",p=>`<span style="white-space:pre-wrap">${esc(p.notes)}</span>`);
+  app.innerHTML=`<header class="top"><h1>Compare</h1>${nav("cmp")}</header>
+   <div class="cmpwrap"><table class="cmp"><thead><tr><th>Property</th>${ps.map(x=>`<th><a href="#/p/${x.p.id}" style="color:var(--text);text-decoration:none">${esc(x.p.address||"Untitled")}</a>
+     <div class="mono" style="font-size:18px;color:${col(x.s.pct)};margin-top:4px">${x.s.pct==null?"–":x.s.pct+"%"}</div>
+     ${x.s.fails.length?`<div style="color:var(--red);font-size:11px;font-weight:400">${x.s.fails.length} must-have missing</div>`:""}
+     ${safeUrl(x.p.url)?`<a href="${esc(safeUrl(x.p.url))}" target="_blank" rel="noopener" style="font-size:11px;font-weight:400">listing ↗</a>`:""}</th>`).join("")}</tr></thead>
+   <tbody>${rows}</tbody></table></div>
+   <div class="muted small mt3">Green outline marks the best number in a row. Ruled-out properties are hidden.</div>`;
+}
+
+function viewSettings(){
+  app.className="";
+  const groups=allGroups();
+  app.innerHTML=`<header class="top"><h1>Settings</h1>${nav("set")}</header>
+   <div class="group"><h2>Budget</h2><div class="card pad"><label class="f"><span>Max rent per week ($)</span>
+     <input class="field" id="budget" type="number" inputmode="decimal" value="${S.cfg.budget||""}"></label>
+     <div class="muted small mt2">Rents over this are flagged on the list.</div></div></div>
+   <div class="group"><h2>What matters</h2><div class="muted small" style="margin-bottom:8px">Set how much each item counts toward the score. A "Must" answered No shows as a red flag. "Ignore" hides it.</div>
+   ${groups.map(([gid,gl,its])=>`<div class="muted small mt3" style="font-family:var(--mono);letter-spacing:.12em;text-transform:uppercase;font-size:10px">${esc(gl)}</div><div class="card mt2">${its.map(it=>`
+     <div class="item row"><div class="lbl small">${esc(it.l)}${it.custom?` <button class="addnote" data-delc="${it.id}">remove</button>`:""}</div>
+     <select class="field wsel" data-w="${it.id}">${[3,2,1,0].map(w=>`<option value="${w}" ${weight(it)===w?"selected":""}>${WLBL[w]}</option>`).join("")}</select></div>`).join("")}</div>`).join("")}
+   </div>
+   <div class="group"><h2>Add your own item</h2><div class="card pad"><label class="f"><span>Item</span><input class="field" id="cl" placeholder="e.g. Room for the sim rig"></label>
+     <div class="grid2 mt3"><label class="f"><span>Section</span><select class="field" id="cg">${GROUPS.map(g=>`<option value="${g[0]}">${esc(g[1])}</option>`).join("")}</select></label>
+     <label class="f"><span>Importance</span><select class="field" id="cw">${[3,2,1].map(w=>`<option value="${w}" ${w===1?"selected":""}>${WLBL[w]}</option>`).join("")}</select></label></div>
+     <button class="btn primary mt3" id="cadd">Add item</button></div></div>
+   <div class="group"><h2>Sync between devices</h2><div class="card pad" id="syncbox"></div></div>
+   <div class="group"><h2>Backup</h2><div class="card pad"><div class="row"><button class="btn" id="exp">Export file</button><label class="btn" style="cursor:pointer">Import file<input type="file" id="imp" accept=".json,application/json" hidden></label></div>
+     <div class="muted small mt2">Export saves everything as a JSON file. Import merges a file into what's here (newer edits win).</div></div></div>`;
+  document.getElementById("budget").oninput=e=>{S.cfg.budget=+e.target.value||0;S.cfg._m=now();save()};
+  app.querySelectorAll("[data-w]").forEach(el=>el.onchange=()=>{S.cfg.w[el.dataset.w]=+el.value;S.cfg._m=now();save()});
+  app.querySelectorAll("[data-delc]").forEach(el=>el.onclick=()=>{const c=S.cfg.custom.find(c=>c.id===el.dataset.delc);if(c&&confirm("Remove "+c.l+"?")){c.deleted=true;S.cfg._m=now();save();render()}});
+  document.getElementById("cadd").onclick=()=>{const l=document.getElementById("cl").value.trim();if(!l)return;
+    S.cfg.custom.push({id:"c_"+uid(),l,g:document.getElementById("cg").value,w:+document.getElementById("cw").value,custom:true});S.cfg._m=now();save();render();toast("Added")};
+  document.getElementById("exp").onclick=()=>{const b=new Blob([JSON.stringify(S,null,1)],{type:"application/json"});const a=document.createElement("a");
+    a.href=URL.createObjectURL(b);a.download="homes-"+new Date().toISOString().slice(0,10)+".json";a.click()};
+  document.getElementById("imp").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!d.props)throw 0;S=mergeState(S,d);save();render();toast("Imported")}catch(err){toast("That file isn't a Homes export.")}};
+  renderSyncBox();
+}
+
+/* ---------- merge (newest edit per property wins; deletes are kept as markers) ---------- */
+function mergeState(a,b){
+  const out={v:1,props:{},cfg:null,lastSave:Math.max(a.lastSave||0,b.lastSave||0)};
+  new Set(Object.keys(a.props||{}).concat(Object.keys(b.props||{}))).forEach(id=>{const x=(a.props||{})[id],y=(b.props||{})[id];
+    out.props[id]=!x?y:!y?x:((x._m||0)>=(y._m||0)?x:y)});
+  const ca=a.cfg||{_m:0},cb=b.cfg||{_m:0};out.cfg=JSON.parse(JSON.stringify((ca._m||0)>=(cb._m||0)?ca:cb));
+  out.cfg.w=out.cfg.w||{};
+  // keep custom items from both sides
+  const cust={};[].concat(cb.custom||[],ca.custom||[]).forEach(c=>{if(!cust[c.id]||c.deleted)cust[c.id]=c});out.cfg.custom=Object.values(cust);
+  return out;
+}
+
+/* ---------- encrypted GitHub sync (same scheme as Stint) ----------
+   Data is encrypted on the device (PBKDF2-SHA256 -> AES-GCM-256). Only ciphertext goes to
+   homes.sync.json in a private repo you choose, using a fine-grained token you create. */
+const b64=u8=>{let s="";const a=new Uint8Array(u8);for(let i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);return btoa(s)};
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const u8b64=s=>btoa(unescape(encodeURIComponent(s))), b64u8=s=>decodeURIComponent(escape(atob(s)));
+let syncCfg=null,syncKey=null,syncBusy=false,syncAgain=false,syncTimer=null,syncMsg="",syncErr=false;
+try{syncCfg=JSON.parse(localStorage.getItem(SYNC_KEY)||"null")}catch(e){}
+async function deriveKey(pass,salt){const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(pass),"PBKDF2",false,["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2",hash:"SHA-256",salt,iterations:KDF_ITER},base,{name:"AES-GCM",length:256},true,["encrypt","decrypt"])}
+async function getKey(){if(!syncKey)syncKey=await crypto.subtle.importKey("raw",unb64(syncCfg.key),{name:"AES-GCM"},false,["encrypt","decrypt"]);return syncKey}
+async function seal(obj,key,salt){const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(JSON.stringify(obj)));
+  return{format:"homes-sync",v:1,kdf:{name:"PBKDF2",hash:"SHA-256",iterations:KDF_ITER,salt},cipher:{name:"AES-GCM",iv:b64(iv)},updated:new Date().toISOString(),data:b64(ct)}}
+async function unseal(env,key){const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(env.cipher.iv)},key,unb64(env.data));return JSON.parse(new TextDecoder().decode(pt))}
+function gh(cfg,method,body){return fetch("https://api.github.com/repos/"+cfg.repo+"/contents/"+SYNC_PATH+(method==="GET"?"?t="+now():""),{method,cache:"no-store",
+  headers:{"Authorization":"Bearer "+cfg.token,"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"},body:body?JSON.stringify(body):undefined})}
+async function pull(cfg){const r=await gh(cfg,"GET");if(r.status===404)return null;
+  if(r.status===401)throw new Error("GitHub refused the token. It may have expired.");
+  if(r.status===403)throw new Error("The token can't read that repo. It needs Contents access.");
+  if(!r.ok)throw new Error("GitHub said "+r.status+".");const j=await r.json();return{sha:j.sha,env:JSON.parse(b64u8((j.content||"").replace(/\n/g,"")))}}
+async function push(cfg,env,sha){const r=await gh(cfg,"PUT",{message:"sync",content:u8b64(JSON.stringify(env)),sha:sha||undefined});
+  if(r.status===409||r.status===422)return false;
+  if(r.status===401)throw new Error("GitHub refused the token. It may have expired.");
+  if(r.status===403||r.status===404)throw new Error("The token can't write to that repo. It needs Contents: Read and write.");
+  if(!r.ok)throw new Error("GitHub said "+r.status+".");return true}
+async function syncNow(){
+  if(!syncCfg)return;if(syncBusy){syncAgain=true;return}syncBusy=true;
+  try{const key=await getKey();let ok=false;
+    for(let i=0;i<3&&!ok;i++){const rem=await pull(syncCfg);let merged=S;
+      if(rem){const r=await unseal(rem.env,key).catch(()=>{throw new Error("Wrong passphrase for that sync file.")});merged=mergeState(S,r)}
+      const before=JSON.stringify(S);S=merged;localStorage.setItem(KEY,JSON.stringify(S));
+      ok=await push(syncCfg,await seal(S,key,syncCfg.salt),rem&&rem.sha);
+      if(before!==JSON.stringify(S)&&!editing())render(true)}
+    syncMsg=ok?"Synced "+new Date().toLocaleTimeString("en-AU",{hour:"numeric",minute:"2-digit"}):"Couldn't sync, will retry";syncErr=!ok}
+  catch(e){syncMsg=e.message||"Sync failed";syncErr=true}
+  syncBusy=false;updSync();if(syncAgain){syncAgain=false;syncSoon()}}
+function syncSoon(){if(!syncCfg)return;clearTimeout(syncTimer);syncTimer=setTimeout(syncNow,2500)}
+const editing=()=>{const a=document.activeElement;return a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)};
+function syncLine(){return syncCfg?`<div class="muted small mt6 mono" id="syncline" style="color:${syncErr?"var(--red)":""}">${esc(syncMsg||"Sync on")}</div>`:`<div class="muted small mt6">Saved on this device only. <a href="#/settings">Turn on sync</a> to use it on your phone and PC.</div>`}
+function updSync(){const l=document.getElementById("syncline");if(l){l.textContent=syncMsg;l.style.color=syncErr?"var(--red)":""}const b=document.getElementById("syncbox");if(b)renderSyncBox()}
+function renderSyncBox(){const b=document.getElementById("syncbox");if(!b)return;
+  if(syncCfg){b.innerHTML=`<div>Syncing to <span class="mono">${esc(syncCfg.repo)}</span></div><div class="small mt2 mono" style="color:${syncErr?"var(--red)":"var(--muted)"}">${esc(syncMsg||"")}</div>
+    <div class="row mt3"><button class="btn" id="snow">Sync now</button><button class="btn danger" id="soff">Turn off on this device</button></div>`;
+    document.getElementById("snow").onclick=()=>syncNow();
+    document.getElementById("soff").onclick=()=>{if(confirm("Stop syncing on this device? Your data stays here.")){localStorage.removeItem(SYNC_KEY);syncCfg=null;syncKey=null;syncMsg="";renderSyncBox()}};return}
+  b.innerHTML=`<div class="muted small">Uses a private GitHub repo you own (your Stint data repo works). The file is encrypted on this device before upload. Create a fine-grained token with <b>Contents: Read and write</b> on that repo only. Use the same repo and passphrase on each device.</div>
+    <label class="f mt3"><span>Repo (owner/name)</span><input class="field" id="srepo" placeholder="Judge39/stint-data" autocapitalize="off"></label>
+    <label class="f mt3"><span>Token</span><input class="field" id="stok" type="password" autocomplete="off"></label>
+    <label class="f mt3"><span>Passphrase</span><input class="field" id="spass" type="password" autocomplete="new-password"></label>
+    <button class="btn primary mt3" id="son">Turn on sync</button><div class="small mt2" id="serr" style="color:var(--red)"></div>`;
+  document.getElementById("son").onclick=async()=>{const repo=document.getElementById("srepo").value.trim(),token=document.getElementById("stok").value.trim(),pass=document.getElementById("spass").value;
+    const err=document.getElementById("serr");if(!/^[\w.-]+\/[\w.-]+$/.test(repo)||!token||pass.length<8){err.textContent="Fill in all three. Passphrase needs 8+ characters.";return}
+    err.style.color="var(--muted)";err.textContent="Connecting…";
+    try{const cfg={repo,token};const rem=await pull(cfg);let salt;
+      if(rem){salt=rem.env.kdf.salt}else salt=b64(crypto.getRandomValues(new Uint8Array(16)));
+      const key=await deriveKey(pass,unb64(salt));
+      if(rem){try{await unseal(rem.env,key)}catch(e){throw new Error("That passphrase doesn't open the existing sync file.")}}
+      cfg.salt=salt;cfg.key=b64(await crypto.subtle.exportKey("raw",key));
+      syncCfg=cfg;syncKey=null;localStorage.setItem(SYNC_KEY,JSON.stringify(cfg));await syncNow();renderSyncBox();if(!syncErr)toast("Sync is on")}
+    catch(e){err.style.color="var(--red)";err.textContent=e.message||"Couldn't connect."}};
+}
+
+/* ---------- router ---------- */
+let lastRoute="";
+function render(keepScroll){
+  const h=location.hash||"#/", y=window.scrollY;
+  if(h.startsWith("#/p/"))viewProp(h.slice(4));else if(h==="#/compare")viewCompare();else if(h==="#/settings")viewSettings();else viewList();
+  if(keepScroll&&h===lastRoute)window.scrollTo(0,y);else if(h!==lastRoute)window.scrollTo(0,0);lastRoute=h;
+}
+window.addEventListener("hashchange",()=>render());
+window.addEventListener("storage",e=>{if(e.key===KEY){S=load();if(!editing())render(true)}});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")syncSoon()});
+render();
+if(syncCfg)syncNow();
+</script>
+</body>
+</html>
