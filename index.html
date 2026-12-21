@@ -91,6 +91,20 @@ table.cmp tr.gh td{background:#14181F;font-family:var(--mono);font-size:10px;let
 .v1{color:var(--green)}.v0{color:var(--red)}.vm{color:var(--amber)}.vu{color:#4b5468}
 .best{box-shadow:inset 0 0 0 1px var(--green)}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--surfaceHi);border:1px solid var(--line);padding:10px 14px;border-radius:6px;font-size:13px;z-index:9}
+.pcard.keen{border-color:#2f7a55;background:#17241E;box-shadow:inset 4px 0 0 var(--green)}
+.pcard.notkeen{border-color:#5a2a2c;background:#221A1D;box-shadow:inset 4px 0 0 var(--red)}
+.pcard.notkeen .addr,.pcard.notkeen .chips{opacity:.75}
+.kseg{display:flex;gap:6px;margin-top:10px}
+.kseg button{border:1px solid var(--line);background:var(--surfaceHi);border-radius:5px;padding:5px 10px;font-size:12px;color:var(--muted)}
+.kseg button.on.k1{background:var(--green);border-color:var(--green);color:#0E1A1C;font-weight:600}
+.kseg button.on.k0{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
+table.cmp{background:var(--surface)}
+table.cmp td{background:transparent!important}
+table.cmp td:first-child{background:#171B25!important}
+table.cmp tr.gh td{background:#14181F!important}
+col.keen{background:#17271F}col.notkeen{background:#261A1D}
+table.cmp thead th.keen{background:#1B3328;box-shadow:inset 0 3px 0 var(--green)}
+table.cmp thead th.notkeen{background:#33201F;box-shadow:inset 0 3px 0 var(--red)}
 .empty{text-align:center;padding:40px 20px;color:var(--muted)}
 select.field{appearance:none;-webkit-appearance:none}
 .wsel{height:32px;width:auto;font-size:12px;padding:0 8px}
@@ -240,12 +254,11 @@ function viewList(){
   const ps=all.filter(p=>(!fSub||(p.suburb||"").trim().toLowerCase()===fSub)&&VF[fVisit][1](p)).map(p=>({p,s:score(p)}));
   const filtered=ps.length!==all.length;
   const sorters={score:(a,b)=>(b.s.pct??-1)-(a.s.pct??-1),rent:(a,b)=>(+a.p.rent||1e9)-(+b.p.rent||1e9),added:(a,b)=>(b.p.created||0)-(a.p.created||0),
-    status:(a,b)=>STATUSES.indexOf(a.p.status||"Watching")-STATUSES.indexOf(b.p.status||"Watching")};
+    keen:(a,b)=>kord(a.p)-kord(b.p)||(b.s.pct??-1)-(a.s.pct??-1),status:(a,b)=>STATUSES.indexOf(a.p.status||"Watching")-STATUSES.indexOf(b.p.status||"Watching")};
   ps.sort(sorters[sortBy]||sorters.score);
   const live=ps.filter(x=>!["Rejected","Not for me"].includes(x.p.status)), out=ps.filter(x=>["Rejected","Not for me"].includes(x.p.status));
   const card=({p,s})=>{
     const chips=[];
-    if(p.keen)chips.push(`<span class="chip ${p.keen==="Keen"?"good":"bad"}">${p.keen==="Keen"?"♥ Keen":"✕ Not keen"}</span>`);
     if(p.beds)chips.push(`<span class="chip">${esc(p.beds)} bed</span>`);
     if(p.baths)chips.push(`<span class="chip">${esc(p.baths)} bath</span>`);
     if(p.cars)chips.push(`<span class="chip">${esc(p.cars)} car</span>`);
@@ -255,9 +268,10 @@ function viewList(){
     const dl=daysListed(p);if(dl!=null)chips.push(`<span class="chip ${dl>45?"good":""}">${dl} days listed</span>`);
     if(p.inspect)chips.push(`<span class="chip">Inspect ${esc(fmtDT(p.inspect))}</span>`);
     s.fails.forEach(f=>chips.push(`<span class="chip bad">✕ ${esc(f)}</span>`));
-    return `<a class="card pcard" href="#/p/${p.id}"><div class="row"><div><div class="addr">${esc(p.address||"Untitled")}</div>
+    return `<a class="card pcard ${kcls(p)}" href="#/p/${p.id}"><div class="row"><div><div class="addr">${esc(p.address||"Untitled")}</div>
       <div class="muted small">${esc([p.suburb,p.type].filter(Boolean).join(" · "))}</div></div>
       <div style="text-align:right"><div class="score" style="color:${col(s.pct)};opacity:${s.early?.6:1}">${s.pct==null?"–":s.pct+"%"}</div>${s.early&&s.pct!=null?`<div class="eyebrow">early</div>`:""}</div></div>
+      ${keenBtns(p)}
       <div class="chips">${chips.join("")}</div>
       <div class="bar"><div style="width:${s.pct||0}%;background:${col(s.pct)}"></div></div>
       ${s.unknown?`<div class="muted small mt2">${s.unknown} items not checked yet${s.early?", so the score is a rough guide":""}</div>`:""}</a>`;
@@ -265,7 +279,7 @@ function viewList(){
   app.className="";
   app.innerHTML=`<header class="top"><h1>Homes</h1>${nav("list")}</header>
    <div class="row mt2"><button class="btn primary" id="add">+ Add property</button>
-   <select class="field wsel" id="sort">${[["score","Sort: score"],["rent","Sort: rent"],["status","Sort: status"],["added","Sort: newest"]].map(([v,l])=>`<option value="${v}" ${v===sortBy?"selected":""}>${l}</option>`).join("")}</select></div>
+   <select class="field wsel" id="sort">${[["score","Sort: score"],["keen","Sort: keen first"],["rent","Sort: rent"],["status","Sort: status"],["added","Sort: newest"]].map(([v,l])=>`<option value="${v}" ${v===sortBy?"selected":""}>${l}</option>`).join("")}</select></div>
    ${all.length?`<div class="row mt3" style="justify-content:flex-start;flex-wrap:wrap;gap:8px">
      <select class="field wsel" id="fsub"><option value="">All suburbs</option>${subs.map(x=>`<option value="${esc(x.toLowerCase())}" ${x.toLowerCase()===fSub?"selected":""}>${esc(x)}</option>`).join("")}</select>
      <select class="field wsel" id="fvisit">${Object.entries(VF).map(([k,[l]])=>`<option value="${k}" ${k===fVisit?"selected":""}>${l}</option>`).join("")}</select>
@@ -277,8 +291,14 @@ function viewList(){
   const fs=document.getElementById("fsub");if(fs){fs.onchange=e=>{fSub=e.target.value;localStorage.setItem("homes-fsub",fSub);render()};
     document.getElementById("fvisit").onchange=e=>{fVisit=e.target.value;localStorage.setItem("homes-fvisit",fVisit);render()}}
   const fc=document.getElementById("fclear");if(fc)fc.onclick=()=>{fSub="";fVisit="all";localStorage.removeItem("homes-fsub");localStorage.removeItem("homes-fvisit");render()};
+  wireKeen();
   document.getElementById("sort").onchange=e=>{sortBy=e.target.value;localStorage.setItem("homes-sort",sortBy);render()};
 }
+const kcls=p=>p.keen==="Keen"?"keen":p.keen==="Not keen"?"notkeen":"";
+const kord=p=>p.keen==="Keen"?0:p.keen?2:1;
+const keenBtns=p=>`<div class="kseg">${[["Keen","♥ Keen","k1"],["Not keen","✕ Not keen","k0"]].map(([v,l,c])=>`<button data-qkeen="${p.id}" data-v="${v}" class="${p.keen===v?"on "+c:""}">${l}</button>`).join("")}</div>`;
+function wireKeen(){app.querySelectorAll("[data-qkeen]").forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();
+  const p=S.props[b.dataset.qkeen];if(!p)return;if(p.keen===b.dataset.v)delete p.keen;else p.keen=b.dataset.v;p._m=now();save();render(true)})}
 function fmtD(v){const d=new Date(v);return isNaN(d)?"":"Done "+d.toLocaleDateString("en-AU",{weekday:"short",day:"numeric",month:"short"})}
 function fmtDT(v){try{const d=new Date(v);if(isNaN(d))return v;return d.toLocaleString("en-AU",{weekday:"short",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}catch(e){return v}}
 
@@ -471,13 +491,15 @@ function viewCompare(){
       return `<td><span class="${c}">${esc(a.v)}</span>${a.n?`<div class="muted" style="font-size:11px;margin-top:2px">${esc(a.n)}</div>`:""}</td>`}).join("")}</tr>`})});
   rows+=`<tr class="gh"><td colspan="${ps.length+1}">Notes</td></tr>`+txtRow("Notes",p=>`<span style="white-space:pre-wrap">${esc(p.notes)}</span>`);
   app.innerHTML=`<header class="top"><h1>Compare</h1>${nav("cmp")}</header>
-   <div class="cmpwrap"><table class="cmp"><thead><tr><th>Property</th>${ps.map(x=>`<th><a href="#/p/${x.p.id}" style="color:var(--text);text-decoration:none">${esc(x.p.address||"Untitled")}</a>
+   <div class="cmpwrap"><table class="cmp"><colgroup><col>${ps.map(x=>`<col class="${kcls(x.p)}">`).join("")}</colgroup><thead><tr><th>Property</th>${ps.map(x=>`<th class="${kcls(x.p)}"><a href="#/p/${x.p.id}" style="color:var(--text);text-decoration:none">${esc(x.p.address||"Untitled")}</a>
      <div class="mono" style="font-size:18px;color:${col(x.s.pct)};margin-top:4px">${x.s.pct==null?"–":x.s.pct+"%"}</div>
      <div class="muted" style="font-size:11px;font-weight:400">${x.s.total-x.s.unknown} of ${x.s.total} checked${x.s.early?", rough guide":""}</div>
      ${x.s.fails.length?`<div style="color:var(--red);font-size:11px;font-weight:400">${x.s.fails.length} must-have missing</div>`:""}
-     ${safeUrl(x.p.url)?`<a href="${esc(safeUrl(x.p.url))}" target="_blank" rel="noopener" style="font-size:11px;font-weight:400">listing ↗</a>`:""}</th>`).join("")}</tr></thead>
+     ${safeUrl(x.p.url)?`<a href="${esc(safeUrl(x.p.url))}" target="_blank" rel="noopener" style="font-size:11px;font-weight:400">listing ↗</a>`:""}
+     <div style="font-weight:400">${keenBtns(x.p)}</div></th>`).join("")}</tr></thead>
    <tbody>${rows}</tbody></table></div>
-   <div class="muted small mt3">Green outline marks the best number in a row. Ruled-out properties are hidden.</div>`;
+   <div class="muted small mt3">Green outline marks the best number in a row. Keen places are tinted green and not-keen ones red. Ruled-out properties are hidden.</div>`;
+  wireKeen();
 }
 
 function viewSettings(){
