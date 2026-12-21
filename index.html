@@ -228,9 +228,16 @@ function toast(m){const t=document.createElement("div");t.className="toast";t.te
 const app=document.getElementById("app");
 function nav(on){return `<nav class="nav">${[["list","#/","Homes"],["cmp","#/compare","Compare"],["set","#/settings","Settings"]].map(([k,h,l])=>`<a href="${h}" class="${k===on?"on":""}">${l}</a>`).join("")}</nav>`}
 
-let sortBy=localStorage.getItem("homes-sort")||"score";
+let sortBy=localStorage.getItem("homes-sort")||"score", fSub=localStorage.getItem("homes-fsub")||"", fVisit=localStorage.getItem("homes-fvisit")||"all";
 function viewList(){
-  const ps=props().map(p=>({p,s:score(p)}));
+  const all=props();
+  const subs=[...new Map(all.filter(p=>(p.suburb||"").trim()).map(p=>[p.suburb.trim().toLowerCase(),p.suburb.trim()])).values()].sort();
+  if(fSub&&!subs.some(x=>x.toLowerCase()===fSub))fSub="";
+  const VF={all:["All visits",()=>true],none:["Not seen yet",p=>!p.outside&&!p.inspected],outside:["Looked outside",p=>!!p.outside],
+    noinsp:["Not fully inspected",p=>!p.inspected],insp:["Fully inspected",p=>!!p.inspected]};
+  if(!VF[fVisit])fVisit="all";
+  const ps=all.filter(p=>(!fSub||(p.suburb||"").trim().toLowerCase()===fSub)&&VF[fVisit][1](p)).map(p=>({p,s:score(p)}));
+  const filtered=ps.length!==all.length;
   const sorters={score:(a,b)=>(b.s.pct??-1)-(a.s.pct??-1),rent:(a,b)=>(+a.p.rent||1e9)-(+b.p.rent||1e9),added:(a,b)=>(b.p.created||0)-(a.p.created||0),
     status:(a,b)=>STATUSES.indexOf(a.p.status||"Watching")-STATUSES.indexOf(b.p.status||"Watching")};
   ps.sort(sorters[sortBy]||sorters.score);
@@ -257,10 +264,17 @@ function viewList(){
   app.innerHTML=`<header class="top"><h1>Homes</h1>${nav("list")}</header>
    <div class="row mt2"><button class="btn primary" id="add">+ Add property</button>
    <select class="field wsel" id="sort">${[["score","Sort: score"],["rent","Sort: rent"],["status","Sort: status"],["added","Sort: newest"]].map(([v,l])=>`<option value="${v}" ${v===sortBy?"selected":""}>${l}</option>`).join("")}</select></div>
-   <div class="mt4">${live.length?live.map(card).join(""):`<div class="empty">No properties yet. Add one with its address and listing link, then tick through the checklist at the inspection.</div>`}</div>
+   ${all.length?`<div class="row mt3" style="justify-content:flex-start;flex-wrap:wrap;gap:8px">
+     <select class="field wsel" id="fsub"><option value="">All suburbs</option>${subs.map(x=>`<option value="${esc(x.toLowerCase())}" ${x.toLowerCase()===fSub?"selected":""}>${esc(x)}</option>`).join("")}</select>
+     <select class="field wsel" id="fvisit">${Object.entries(VF).map(([k,[l]])=>`<option value="${k}" ${k===fVisit?"selected":""}>${l}</option>`).join("")}</select>
+     ${filtered?`<span class="muted small">${ps.length} of ${all.length}</span><button class="addnote" id="fclear" style="margin-left:0">clear</button>`:""}</div>`:""}
+   <div class="mt4">${live.length?live.map(card).join(""):filtered?`<div class="empty">Nothing matches these filters.</div>`:`<div class="empty">No properties yet. Add one with its address and listing link, then tick through the checklist at the inspection.</div>`}</div>
    ${out.length?`<h2 class="mt6" style="margin-bottom:8px">Ruled out</h2>${out.map(card).join("")}`:""}
    ${syncLine()}`;
   document.getElementById("add").onclick=()=>{const id=uid();S.props[id]={id,created:now(),_m:now(),status:"Watching",ans:{}};save();location.hash="#/p/"+id};
+  const fs=document.getElementById("fsub");if(fs){fs.onchange=e=>{fSub=e.target.value;localStorage.setItem("homes-fsub",fSub);render()};
+    document.getElementById("fvisit").onchange=e=>{fVisit=e.target.value;localStorage.setItem("homes-fvisit",fVisit);render()}}
+  const fc=document.getElementById("fclear");if(fc)fc.onclick=()=>{fSub="";fVisit="all";localStorage.removeItem("homes-fsub");localStorage.removeItem("homes-fvisit");render()};
   document.getElementById("sort").onchange=e=>{sortBy=e.target.value;localStorage.setItem("homes-sort",sortBy);render()};
 }
 function fmtD(v){const d=new Date(v);return isNaN(d)?"":"Done "+d.toLocaleDateString("en-AU",{weekday:"short",day:"numeric",month:"short"})}
