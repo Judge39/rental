@@ -215,7 +215,7 @@ function score(p){
     if(s==null){unknown++;return}
     pts+=w*s;max+=w;if(w===3&&s===0)fails.push(it.l)});
   const total=items().filter(it=>weight(it)>0).length;
-  return{pct:max?Math.round(pts/max*100):null,unknown,fails,answered:max,early:total-unknown<total/3};
+  return{pct:max?Math.round(pts/max*100):null,unknown,fails,answered:max,total,early:total-unknown<total/3};
 }
 const money=n=>n?"$"+Math.round(n).toLocaleString("en-AU"):"";
 const col=pct=>pct==null?"var(--muted)":pct>=75?"var(--green)":pct>=50?"var(--amber)":"var(--red)";
@@ -467,6 +467,7 @@ function viewCompare(){
   app.innerHTML=`<header class="top"><h1>Compare</h1>${nav("cmp")}</header>
    <div class="cmpwrap"><table class="cmp"><thead><tr><th>Property</th>${ps.map(x=>`<th><a href="#/p/${x.p.id}" style="color:var(--text);text-decoration:none">${esc(x.p.address||"Untitled")}</a>
      <div class="mono" style="font-size:18px;color:${col(x.s.pct)};margin-top:4px">${x.s.pct==null?"–":x.s.pct+"%"}</div>
+     <div class="muted" style="font-size:11px;font-weight:400">${x.s.total-x.s.unknown} of ${x.s.total} checked${x.s.early?", rough guide":""}</div>
      ${x.s.fails.length?`<div style="color:var(--red);font-size:11px;font-weight:400">${x.s.fails.length} must-have missing</div>`:""}
      ${safeUrl(x.p.url)?`<a href="${esc(safeUrl(x.p.url))}" target="_blank" rel="noopener" style="font-size:11px;font-weight:400">listing ↗</a>`:""}</th>`).join("")}</tr></thead>
    <tbody>${rows}</tbody></table></div>
