@@ -187,6 +187,7 @@ const GROUPS=[
   {id:"agent",l:"Agent was responsive",w:1},
  ]],
 ];
+const VISITS=[["outside","Looked outside"],["inspected","Full inspection"]];
 const STATUSES=["Watching","Inspecting","Inspected","Applied","Approved","Rejected","Not for me"];
 const WLBL=["Ignore","Nice","Important","Must"];
 
@@ -241,6 +242,7 @@ function viewList(){
     if(p.cars)chips.push(`<span class="chip">${esc(p.cars)} car</span>`);
     if(p.rent)chips.push(`<span class="chip ${S.cfg.budget&&+p.rent>S.cfg.budget?"warn":""}">${money(p.rent)}/wk</span>`);
     chips.push(`<span class="chip">${esc(p.status||"Watching")}</span>`);
+    VISITS.forEach(([k,l])=>chips.push(p[k]?`<span class="chip good">✓ ${l}</span>`:`<span class="chip">○ ${l}</span>`));
     const dl=daysListed(p);if(dl!=null)chips.push(`<span class="chip ${dl>45?"good":""}">${dl} days listed</span>`);
     if(p.inspect)chips.push(`<span class="chip">Inspect ${esc(fmtDT(p.inspect))}</span>`);
     s.fails.forEach(f=>chips.push(`<span class="chip bad">✕ ${esc(f)}</span>`));
@@ -261,6 +263,7 @@ function viewList(){
   document.getElementById("add").onclick=()=>{const id=uid();S.props[id]={id,created:now(),_m:now(),status:"Watching",ans:{}};save();location.hash="#/p/"+id};
   document.getElementById("sort").onchange=e=>{sortBy=e.target.value;localStorage.setItem("homes-sort",sortBy);render()};
 }
+function fmtD(v){const d=new Date(v);return isNaN(d)?"":"Done "+d.toLocaleDateString("en-AU",{weekday:"short",day:"numeric",month:"short"})}
 function fmtDT(v){try{const d=new Date(v);if(isNaN(d))return v;return d.toLocaleString("en-AU",{weekday:"short",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}catch(e){return v}}
 
 const DETAILS=[
@@ -394,6 +397,8 @@ function viewProp(id){
    <div class="row"><div><div class="eyebrow">Score</div><div class="score" style="text-align:left;color:${col(s.pct)}">${s.pct==null?"–":s.pct+"%"}</div></div>
      <div style="text-align:right" class="small muted">${s.unknown} not checked<br>${s.fails.length?`<span style="color:var(--red)">${s.fails.length} must-have missing</span>`:""}</div></div>
    ${safeUrl(p.url)?`<a class="btn sm mt3" style="display:inline-block;text-decoration:none" href="${esc(safeUrl(p.url))}" target="_blank" rel="noopener">Open listing ↗</a>`:""}
+   <div class="group"><h2>Visits</h2><div class="card">${VISITS.map(([k,l])=>`<div class="item row"><div class="lbl">${l}${p[k]?`<div class="hint">${esc(fmtD(p[k]))}</div>`:""}</div>
+     <div class="seg" style="margin-top:0"><button data-visit="${k}" class="${p[k]?"on s1":""}">${p[k]?"✓ Done":"Not yet"}</button></div></div>`).join("")}</div></div>
    <div class="group noprint"><h2>Fill from listing</h2><div class="card pad">
      <div class="muted small">Putting the listing link in Details fills the address and suburb. For the rest, open the listing, select all the text on the page (Ctrl+A), copy it and paste it here.</div>
      <textarea class="field mt2" id="filltxt" placeholder="Paste the listing text here" style="min-height:70px"></textarea>
@@ -415,6 +420,7 @@ function viewProp(id){
     const r=parseListingText(t), fromUrl=parseListingUrl(p.url||"");
     const [nd,na]=applyFill(p,{d:Object.assign({},fromUrl,r.d,fromUrl.address?{address:fromUrl.address}:{}),a:r.a,petsText:r.petsText});
     render(true);toast(nd||na?`Filled ${nd} detail${nd===1?"":"s"} and ${na} checklist item${na===1?"":"s"}. Marked "from listing" so you can check them.`:"Didn't find anything new to fill.")};
+  app.querySelectorAll("[data-visit]").forEach(b=>b.onclick=()=>{const k=b.dataset.visit;if(p[k])delete p[k];else p[k]=new Date().toISOString();p._m=now();save();render(true)});
   app.querySelectorAll("[data-it]").forEach(b=>b.onclick=()=>{const k=b.dataset.it,v=b.dataset.v;const a=p.ans[k]||{};
     if(a.v===v)delete a.v;else a.v=v;
     if(a.v||a.n)p.ans[k]=a;else delete p.ans[k];p._m=now();save();render(true)});
@@ -435,6 +441,7 @@ function viewCompare(){
    +numRow("Rent / week","rent",true,v=>money(v))+numRow("Bond","bond",true,v=>money(v))
    +numRow("Bedrooms","beds")+numRow("Bathrooms","baths")+numRow("Car spaces","cars")+numRow("Land m²","land")
    +txtRow("Type",p=>esc(p.type))+txtRow("Available",p=>esc(p.avail))+txtRow("Days listed",p=>{const d=daysListed(p);return d==null?"":d})
+   +txtRow("Looked outside",p=>p.outside?"<span class='v1'>✓</span>":"")+txtRow("Full inspection",p=>p.inspected?"<span class='v1'>✓</span>":"")
    +txtRow("Lease",p=>esc(p.lease))+txtRow("Status",p=>esc(p.status))+txtRow("Inspection",p=>p.inspect?esc(fmtDT(p.inspect)):"")
    +txtRow("Agent",p=>esc([p.agent,p.agentPhone].filter(Boolean).join(", ")));
   allGroups().forEach(([gid,gl,its])=>{const shown=its.filter(it=>weight(it)>0);if(!shown.length)return;
