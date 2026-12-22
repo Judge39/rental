@@ -232,6 +232,11 @@ function score(p){
   const total=items().filter(it=>weight(it)>0).length;
   return{pct:max?Math.round(pts/max*100):null,unknown,fails,answered:max,total,early:total-unknown<total/3};
 }
+const checked=s=>s.total-s.unknown;
+const plural=(n,w)=>n+" "+w+(n===1?"":"s");
+const summary=s=>`${checked(s)} of ${s.total} checked`+(s.fails.length?`, ${plural(s.fails.length,"problem")}`:"");
+const sumCol=s=>s.fails.length?"var(--red)":checked(s)?"var(--green)":"var(--muted)";
+const byBest=(a,b)=>a.s.fails.length-b.s.fails.length||(b.s.pct??-1)-(a.s.pct??-1)||checked(b.s)-checked(a.s);
 const money=n=>n?"$"+Math.round(n).toLocaleString("en-AU"):"";
 const col=pct=>pct==null?"var(--muted)":pct>=75?"var(--green)":pct>=50?"var(--amber)":"var(--red)";
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -253,8 +258,8 @@ function viewList(){
   if(!VF[fVisit])fVisit="all";
   const ps=all.filter(p=>(!fSub||(p.suburb||"").trim().toLowerCase()===fSub)&&VF[fVisit][1](p)).map(p=>({p,s:score(p)}));
   const filtered=ps.length!==all.length;
-  const sorters={score:(a,b)=>(b.s.pct??-1)-(a.s.pct??-1),rent:(a,b)=>(+a.p.rent||1e9)-(+b.p.rent||1e9),added:(a,b)=>(b.p.created||0)-(a.p.created||0),
-    keen:(a,b)=>kord(a.p)-kord(b.p)||(b.s.pct??-1)-(a.s.pct??-1),status:(a,b)=>STATUSES.indexOf(a.p.status||"Watching")-STATUSES.indexOf(b.p.status||"Watching")};
+  const sorters={score:byBest,rent:(a,b)=>(+a.p.rent||1e9)-(+b.p.rent||1e9),added:(a,b)=>(b.p.created||0)-(a.p.created||0),
+    keen:(a,b)=>kord(a.p)-kord(b.p)||byBest(a,b),inspect:(a,b)=>(a.p.inspect||"9999").localeCompare(b.p.inspect||"9999"),status:(a,b)=>STATUSES.indexOf(a.p.status||"Watching")-STATUSES.indexOf(b.p.status||"Watching")};
   ps.sort(sorters[sortBy]||sorters.score);
   const live=ps.filter(x=>!["Rejected","Not for me"].includes(x.p.status)), out=ps.filter(x=>["Rejected","Not for me"].includes(x.p.status));
   const card=({p,s})=>{
@@ -270,20 +275,23 @@ function viewList(){
     s.fails.forEach(f=>chips.push(`<span class="chip bad">✕ ${esc(f)}</span>`));
     return `<a class="card pcard ${kcls(p)}" href="#/p/${p.id}"><div class="row"><div><div class="addr">${esc(p.address||"Untitled")}</div>
       <div class="muted small">${esc([p.suburb,p.type].filter(Boolean).join(" · "))}</div></div>
-      <div style="text-align:right"><div class="score" style="color:${col(s.pct)};opacity:${s.early?.6:1}">${s.pct==null?"–":s.pct+"%"}</div>${s.early&&s.pct!=null?`<div class="eyebrow">early</div>`:""}</div></div>
+      ${p.agentPhone&&telHref(p.agentPhone)?`<span class="btn sm" data-call="${esc(telHref(p.agentPhone))}">Call</span>`:""}</div>
       ${keenBtns(p)}
       <div class="chips">${chips.join("")}</div>
-      <div class="bar"><div style="width:${s.pct||0}%;background:${col(s.pct)}"></div></div>
-      ${s.unknown?`<div class="muted small mt2">${s.unknown} items not checked yet${s.early?", so the score is a rough guide":""}</div>`:""}</a>`;
+      <div class="bar"><div style="width:${s.total?checked(s)/s.total*100:0}%;background:${sumCol(s)}"></div></div>
+      <div class="small mt2 mono" style="color:${s.fails.length?"var(--red)":"var(--muted)"}">${summary(s)}</div></a>`;
   };
   app.className="";
   app.innerHTML=`<header class="top"><h1>Homes</h1>${nav("list")}</header>
    <div class="row mt2"><button class="btn primary" id="add">+ Add property</button>
-   <select class="field wsel" id="sort">${[["score","Sort: score"],["keen","Sort: keen first"],["rent","Sort: rent"],["status","Sort: status"],["added","Sort: newest"]].map(([v,l])=>`<option value="${v}" ${v===sortBy?"selected":""}>${l}</option>`).join("")}</select></div>
+   <select class="field wsel" id="sort">${[["score","Sort: fewest problems"],["inspect","Sort: inspection date"],["keen","Sort: keen first"],["rent","Sort: rent"],["status","Sort: status"],["added","Sort: newest"]].map(([v,l])=>`<option value="${v}" ${v===sortBy?"selected":""}>${l}</option>`).join("")}</select></div>
    ${all.length?`<div class="row mt3" style="justify-content:flex-start;flex-wrap:wrap;gap:8px">
      <select class="field wsel" id="fsub"><option value="">All suburbs</option>${subs.map(x=>`<option value="${esc(x.toLowerCase())}" ${x.toLowerCase()===fSub?"selected":""}>${esc(x)}</option>`).join("")}</select>
      <select class="field wsel" id="fvisit">${Object.entries(VF).map(([k,[l]])=>`<option value="${k}" ${k===fVisit?"selected":""}>${l}</option>`).join("")}</select>
      ${filtered?`<span class="muted small">${ps.length} of ${all.length}</span><button class="addnote" id="fclear" style="margin-left:0">clear</button>`:""}</div>`:""}
+   ${(()=>{const up=upcoming();return up.length?`<div class="group"><h2>Upcoming inspections</h2><div class="card">${up.map(p=>`<div class="item row">
+     <a href="#/p/${p.id}" style="color:inherit;text-decoration:none;flex:1"><div class="mono small" style="color:var(--accent)">${esc(fmtDT(p.inspect))}</div><div class="lbl">${esc(p.address||"Untitled")}</div></a>
+     ${telHref(p.agentPhone)?`<a class="btn sm" style="text-decoration:none" href="${esc(telHref(p.agentPhone))}">Call</a>`:""}</div>`).join("")}</div></div>`:""})()}
    <div class="mt4">${live.length?live.map(card).join(""):filtered?`<div class="empty">Nothing matches these filters.</div>`:`<div class="empty">No properties yet. Add one with its address and listing link, then tick through the checklist at the inspection.</div>`}</div>
    ${out.length?`<h2 class="mt6" style="margin-bottom:8px">Ruled out</h2>${out.map(card).join("")}`:""}
    ${syncLine()}`;
@@ -291,7 +299,7 @@ function viewList(){
   const fs=document.getElementById("fsub");if(fs){fs.onchange=e=>{fSub=e.target.value;localStorage.setItem("homes-fsub",fSub);render()};
     document.getElementById("fvisit").onchange=e=>{fVisit=e.target.value;localStorage.setItem("homes-fvisit",fVisit);render()}}
   const fc=document.getElementById("fclear");if(fc)fc.onclick=()=>{fSub="";fVisit="all";localStorage.removeItem("homes-fsub");localStorage.removeItem("homes-fvisit");render()};
-  wireKeen();
+  wireKeen();wireCall();
   document.getElementById("sort").onchange=e=>{sortBy=e.target.value;localStorage.setItem("homes-sort",sortBy);render()};
 }
 const kcls=p=>p.keen==="Keen"?"keen":p.keen==="Not keen"?"notkeen":"";
@@ -299,6 +307,46 @@ const kord=p=>p.keen==="Keen"?0:p.keen?2:1;
 const keenBtns=p=>`<div class="kseg">${[["Keen","♥ Keen","k1"],["Not keen","✕ Not keen","k0"]].map(([v,l,c])=>`<button data-qkeen="${p.id}" data-v="${v}" class="${p.keen===v?"on "+c:""}">${l}</button>`).join("")}</div>`;
 function wireKeen(){app.querySelectorAll("[data-qkeen]").forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();
   const p=S.props[b.dataset.qkeen];if(!p)return;if(p.keen===b.dataset.v)delete p.keen;else p.keen=b.dataset.v;p._m=now();save();render(true)})}
+/* ---------- agent contact ---------- */
+function telHref(v){const t=String(v||"").trim();if(/@/.test(t))return"";const d=t.replace(/[^\d+]/g,"");return d.replace(/\D/g,"").length>=8?"tel:"+d:""}
+function contactBtn(p){const v=(p.agentPhone||"").trim();if(!v)return"";
+  if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v))return`<a class="btn sm" style="text-decoration:none" href="mailto:${esc(v)}">Email agent</a>`;
+  const t=telHref(v);return t?`<a class="btn sm" style="text-decoration:none" href="${esc(t)}">Call agent</a>`:""}
+function wireCall(){app.querySelectorAll("[data-call]").forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();location.href=b.dataset.call})}
+/* questions the agent can answer, for items not answered yet (or Unsure) */
+const ASK=[
+ [["pets"],"Would two dogs be OK?"],
+ [["yard","enclosed","fenceh","yardsize"],"Is the backyard fully fenced, and roughly how high is the fence?"],
+ [["office"],"Is there a study or spare room that would work as a home office?"],
+ [["ac"],"Is there air conditioning, and what type?"],
+ [["bir"],"Do the bedrooms have built-in wardrobes?"],
+ [["aqok","aqfloor"],"Would a large aquarium be OK, and is the floor a concrete slab?"],
+ [["mould"],"Have there been any problems with mould or damp?"],
+ [["flood"],"Has the property ever been affected by flooding?"],
+ [["parking"],"What is the parking setup (garage, carport or driveway)?"],
+ [["nbn"],"What type of NBN connection does it have?"],
+ [["heat"],"Is there heating?"],
+ [["laundry"],"Is the laundry internal?"],
+ [["dishwasher"],"Is there a dishwasher?"],
+ [["furnished"],"Is it unfurnished?"],
+];
+function askText(p){
+  const open=id=>{const it=items().find(i=>i.id===id);if(!it||!weight(it))return 0;const a=(p.ans||{})[id];return a&&a.v&&optScore(it,a.v)!=null?0:weight(it)};
+  const q=ASK.map(([ids,text],i)=>({text,w:Math.max(...ids.map(open)),i})).filter(x=>x.w>0).sort((a,b)=>b.w-a.w||a.i-b.i).map(x=>x.text);
+  const extra=[];
+  if(!p.avail)extra.push("When would it be available to move in?");
+  if(!p.lease)extra.push("What lease length is the landlord looking for?");
+  if(!p.inspect&&!p.inspected)extra.push("Are there any inspection times coming up?");
+  const list=q.slice(0,6).concat(extra);
+  if(!list.length)return"";
+  const first=(p.agent||"").trim().split(/\s+/)[0];
+  const addr=(p.address||"the property")+(p.suburb&&!(p.address||"").toLowerCase().includes(p.suburb.toLowerCase())?", "+p.suburb:"");
+  return `Hi ${first||"there"}, I'm interested in ${addr}. Could you please let me know:\n`+list.map(x=>"- "+x).join("\n")+`\n\nThanks${S.cfg.name?",\n"+S.cfg.name:""}`;
+}
+async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();
+  let ok=false;try{ok=document.execCommand("copy")}catch(_){}ta.remove();return ok}}
+function upcoming(){const cut=new Date(now()-2*36e5);
+  return props().filter(p=>p.inspect&&!["Rejected","Not for me"].includes(p.status)&&new Date(p.inspect)>=cut).sort((a,b)=>new Date(a.inspect)-new Date(b.inspect))}
 function fmtD(v){const d=new Date(v);return isNaN(d)?"":"Done "+d.toLocaleDateString("en-AU",{weekday:"short",day:"numeric",month:"short"})}
 function fmtDT(v){try{const d=new Date(v);if(isNaN(d))return v;return d.toLocaleString("en-AU",{weekday:"short",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}catch(e){return v}}
 
@@ -430,9 +478,13 @@ function viewProp(id){
         ${showNote?`<input class="field note-in" data-n="${it.id}" placeholder="Note" value="${esc(a.n||"")}">`:""}</div>`}).join("")}</div></div>`}).join("");
   app.className="";
   app.innerHTML=`<header class="top"><a href="#/" class="btn sm">← Back</a>${nav("")}</header>
-   <div class="row"><div><div class="eyebrow">Score</div><div class="score" style="text-align:left;color:${col(s.pct)}">${s.pct==null?"–":s.pct+"%"}</div></div>
-     <div style="text-align:right" class="small muted">${s.unknown} not checked<br>${s.fails.length?`<span style="color:var(--red)">${s.fails.length} must-have missing</span>`:""}</div></div>
-   ${safeUrl(p.url)?`<a class="btn sm mt3" style="display:inline-block;text-decoration:none" href="${esc(safeUrl(p.url))}" target="_blank" rel="noopener">Open listing ↗</a>`:""}
+   <div class="mono" style="font-size:16px;color:${sumCol(s)}">${summary(s)}</div>
+   ${s.fails.length?`<div class="small mt2" style="color:var(--red)">Must-haves answered No: ${esc(s.fails.join(", "))}</div>`:""}
+   <div class="row mt3" style="justify-content:flex-start;flex-wrap:wrap;gap:8px">
+     ${safeUrl(p.url)?`<a class="btn sm" style="text-decoration:none" href="${esc(safeUrl(p.url))}" target="_blank" rel="noopener">Open listing ↗</a>`:""}
+     ${contactBtn(p)}
+     <button class="btn sm primary" id="askbtn">Ask the agent</button></div>
+   <div id="askbox"></div>
    <div class="group"><h2>Overall</h2><div class="card"><div class="item row"><div class="lbl">How keen am I?</div>
      <div class="seg" style="margin-top:0">${[["Keen","s1"],["Not keen","s0"]].map(([v,c])=>`<button data-keen="${v}" class="${p.keen===v?"on "+c:""}">${v}</button>`).join("")}</div></div></div></div>
    <div class="group"><h2>Visits</h2><div class="card">${VISITS.map(([k,l])=>`<div class="item row"><div class="lbl">${l}${p[k]?`<div class="hint">${esc(fmtD(p[k]))}</div>`:""}</div>
@@ -458,6 +510,13 @@ function viewProp(id){
     const r=parseListingText(t), fromUrl=parseListingUrl(p.url||"");
     const [nd,na]=applyFill(p,{d:Object.assign({},fromUrl,r.d,fromUrl.address?{address:fromUrl.address}:{}),a:r.a,petsText:r.petsText});
     render(true);toast(nd||na?`Filled ${nd} detail${nd===1?"":"s"} and ${na} checklist item${na===1?"":"s"}. Marked "from listing" so you can check them.`:"Didn't find anything new to fill.")};
+  document.getElementById("askbtn").onclick=()=>{const box=document.getElementById("askbox");
+    if(box.innerHTML){box.innerHTML="";return}
+    const t=askText(p);
+    if(!t){box.innerHTML=`<div class="muted small mt3">Nothing left to ask. Everything the agent could answer is filled in.</div>`;return}
+    box.innerHTML=`<div class="card pad mt3"><div class="eyebrow">Message to copy</div><textarea class="field mt2" id="asktxt" style="min-height:190px">${esc(t)}</textarea>
+      <div class="row mt2"><span class="muted small">Edit if you like, then copy it into a text or email.</span><button class="btn primary sm" id="askcopy">Copy</button></div></div>`;
+    document.getElementById("askcopy").onclick=async()=>{toast(await copyText(document.getElementById("asktxt").value)?"Copied":"Couldn't copy. Select the text and copy it.")}};
   app.querySelectorAll("[data-keen]").forEach(b=>b.onclick=()=>{const v=b.dataset.keen;if(p.keen===v)delete p.keen;else p.keen=v;p._m=now();save();render(true)});
   app.querySelectorAll("[data-visit]").forEach(b=>b.onclick=()=>{const k=b.dataset.visit;if(p[k])delete p[k];else p[k]=new Date().toISOString();p._m=now();save();render(true)});
   app.querySelectorAll("[data-it]").forEach(b=>b.onclick=()=>{const k=b.dataset.it,v=b.dataset.v;const a=p.ans[k]||{};
@@ -470,7 +529,7 @@ function viewProp(id){
 }
 
 function viewCompare(){
-  const ps=props().filter(p=>!["Rejected","Not for me"].includes(p.status)).map(p=>({p,s:score(p)})).sort((a,b)=>(b.s.pct??-1)-(a.s.pct??-1));
+  const ps=props().filter(p=>!["Rejected","Not for me"].includes(p.status)).map(p=>({p,s:score(p)})).sort(byBest);
   app.className=ps.length>2?"wide":"";
   if(!ps.length){app.innerHTML=`<header class="top"><h1>Compare</h1>${nav("cmp")}</header><div class="empty">Add a couple of properties first.</div>`;return}
   const best=(vals,low)=>{const n=vals.map(v=>v===""||v==null?null:+v);const f=n.filter(v=>v!=null&&!isNaN(v));if(f.length<2)return -1;const t=low?Math.min(...f):Math.max(...f);return n.map(v=>v===t)};
@@ -483,7 +542,7 @@ function viewCompare(){
    +txtRow("Keen?",p=>p.keen?`<span class="${p.keen==="Keen"?"v1":"v0"}">${esc(p.keen)}</span>`:"")
    +txtRow("Looked outside",p=>p.outside?"<span class='v1'>✓</span>":"")+txtRow("Full inspection",p=>p.inspected?"<span class='v1'>✓</span>":"")
    +txtRow("Lease",p=>esc(p.lease))+txtRow("Status",p=>esc(p.status))+txtRow("Inspection",p=>p.inspect?esc(fmtDT(p.inspect)):"")
-   +txtRow("Agent",p=>esc([p.agent,p.agentPhone].filter(Boolean).join(", ")));
+   +txtRow("Agent",p=>[esc(p.agent),telHref(p.agentPhone)?`<a href="${esc(telHref(p.agentPhone))}">${esc(p.agentPhone)}</a>`:esc(p.agentPhone)].filter(Boolean).join(", "));
   allGroups().forEach(([gid,gl,its])=>{const shown=its.filter(it=>weight(it)>0);if(!shown.length)return;
     rows+=`<tr class="gh"><td colspan="${ps.length+1}">${esc(gl)}</td></tr>`;
     shown.forEach(it=>{rows+=`<tr><td>${esc(it.l)}${weight(it)===3?" <span class='w w3' style='font-size:8px'>Must</span>":""}</td>${ps.map(x=>{const a=(x.p.ans||{})[it.id];
@@ -492,13 +551,11 @@ function viewCompare(){
   rows+=`<tr class="gh"><td colspan="${ps.length+1}">Notes</td></tr>`+txtRow("Notes",p=>`<span style="white-space:pre-wrap">${esc(p.notes)}</span>`);
   app.innerHTML=`<header class="top"><h1>Compare</h1>${nav("cmp")}</header>
    <div class="cmpwrap"><table class="cmp"><colgroup><col>${ps.map(x=>`<col class="${kcls(x.p)}">`).join("")}</colgroup><thead><tr><th>Property</th>${ps.map(x=>`<th class="${kcls(x.p)}"><a href="#/p/${x.p.id}" style="color:var(--text);text-decoration:none">${esc(x.p.address||"Untitled")}</a>
-     <div class="mono" style="font-size:18px;color:${col(x.s.pct)};margin-top:4px">${x.s.pct==null?"–":x.s.pct+"%"}</div>
-     <div class="muted" style="font-size:11px;font-weight:400">${x.s.total-x.s.unknown} of ${x.s.total} checked${x.s.early?", rough guide":""}</div>
-     ${x.s.fails.length?`<div style="color:var(--red);font-size:11px;font-weight:400">${x.s.fails.length} must-have missing</div>`:""}
+     <div class="mono" style="font-size:12px;font-weight:400;color:${sumCol(x.s)};margin-top:4px">${summary(x.s)}</div>
      ${safeUrl(x.p.url)?`<a href="${esc(safeUrl(x.p.url))}" target="_blank" rel="noopener" style="font-size:11px;font-weight:400">listing ↗</a>`:""}
      <div style="font-weight:400">${keenBtns(x.p)}</div></th>`).join("")}</tr></thead>
    <tbody>${rows}</tbody></table></div>
-   <div class="muted small mt3">Green outline marks the best number in a row. Keen places are tinted green and not-keen ones red. Ruled-out properties are hidden.</div>`;
+   <div class="muted small mt3">Sorted by fewest problems (must-haves answered No). Green outline marks the best number in a row. Keen places are tinted green and not-keen ones red. Ruled-out properties are hidden.</div>`;
   wireKeen();
 }
 
@@ -506,6 +563,8 @@ function viewSettings(){
   app.className="";
   const groups=allGroups();
   app.innerHTML=`<header class="top"><h1>Settings</h1>${nav("set")}</header>
+   <div class="group"><h2>Your name</h2><div class="card pad"><label class="f"><span>Sign-off for messages to agents</span>
+     <input class="field" id="myname" value="${esc(S.cfg.name||"")}" placeholder="First name"></label></div></div>
    <div class="group"><h2>Budget</h2><div class="card pad"><label class="f"><span>Max rent per week ($)</span>
      <input class="field" id="budget" type="number" inputmode="decimal" value="${S.cfg.budget||""}"></label>
      <div class="muted small mt2">Rents over this are flagged on the list.</div></div></div>
@@ -521,6 +580,7 @@ function viewSettings(){
    <div class="group"><h2>Sync between devices</h2><div class="card pad" id="syncbox"></div></div>
    <div class="group"><h2>Backup</h2><div class="card pad"><div class="row"><button class="btn" id="exp">Export file</button><label class="btn" style="cursor:pointer">Import file<input type="file" id="imp" accept=".json,application/json" hidden></label></div>
      <div class="muted small mt2">Export saves everything as a JSON file. Import merges a file into what's here (newer edits win).</div></div></div>`;
+  document.getElementById("myname").oninput=e=>{S.cfg.name=e.target.value.trim();S.cfg._m=now();save()};
   document.getElementById("budget").oninput=e=>{S.cfg.budget=+e.target.value||0;S.cfg._m=now();save()};
   app.querySelectorAll("[data-w]").forEach(el=>el.onchange=()=>{S.cfg.w[el.dataset.w]=+el.value;S.cfg._m=now();save()});
   app.querySelectorAll("[data-delc]").forEach(el=>el.onclick=()=>{const c=S.cfg.custom.find(c=>c.id===el.dataset.delc);if(c&&confirm("Remove "+c.l+"?")){c.deleted=true;S.cfg._m=now();save();render()}});
